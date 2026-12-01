@@ -1,5 +1,11 @@
 import os
 from pathlib import Path
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.getenv("SECRET_KEY")
 DEBUG = os.getenv("DEBUG")
@@ -65,8 +71,8 @@ DATABASES = {
         "PASSWORD": os.getenv("PASSWORD", "26121991"),
         "HOST": os.getenv("HOST", "localhost"),
         "PORT": os.getenv("PORT", "5432"),
-        }
     }
+}
 
 
 AUTH_PASSWORD_VALIDATORS = [
@@ -94,7 +100,6 @@ USE_I18N = True
 USE_TZ = True
 
 
-
 STATIC_URL = "static/"
 
 
@@ -108,5 +113,3 @@ MAILERS = {
         "BACKEND": "django.core.mail.backends.console.EmailBackend",
     },
 }
-
-

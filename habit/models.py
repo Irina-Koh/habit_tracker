@@ -1,12 +1,16 @@
-from django.db import models
 from django.contrib.auth import get_user_model
-from django.core.validators import MinValueValidator, MaxValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
+from django.db import models
 
 User = get_user_model()
 
+
 class PleasantHabit(models.Model):
     """Приятная привычка — способ вознаградить себя за выполнение полезной."""
-    owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name="pleasant_habits")
+
+    owner = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="pleasant_habits"
+    )
     place = models.CharField(max_length=255, verbose_name="место")
     action = models.CharField(max_length=255, verbose_name="действие")
     time = models.TimeField(verbose_name="время")
@@ -29,7 +33,10 @@ class PleasantHabit(models.Model):
 
 class UsefulHabit(models.Model):
     """Полезная привычка — само действие, за которое полагается вознаграждение."""
-    owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name="useful_habits")
+
+    owner = models.ForeignKey(
+        User, on_delete=models.CASCADE, related_name="useful_habits"
+    )
     place = models.CharField(max_length=255, verbose_name="место")
     time = models.TimeField(verbose_name="время")
     action = models.CharField(max_length=255, verbose_name="действие")
@@ -84,12 +91,10 @@ class Reminder(models.Model):
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
-
     class Meta:
         ordering = ["-created_at"]
         verbose_name = "напоминание"
         verbose_name_plural = "напоминания"
-
 
     def __str__(self):
         habit = self.useful_habit or self.pleasant_habit
