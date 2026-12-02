@@ -1,3 +1,8 @@
+from datetime import datetime
+from datetime import time as dt_time
+from datetime import timedelta, timezone
+
+import pytz
 from django.contrib.auth import get_user_model
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
@@ -61,6 +66,18 @@ class UsefulHabit(models.Model):
     is_public = models.BooleanField(default=False, verbose_name="признак публичности")
     created_at = models.DateTimeField(auto_now_add=True)
 
+    @staticmethod
+    def next_occurrence(
+        time: datetime.time, periodicity_days: int, *, tz_name="Europe/Moscow"
+    ) -> datetime:
+        """Следующий момент выполнения привычки в локальном поясе (aware)."""
+        tz = pytz.timezone(tz_name)
+        now = timezone.now().astimezone(tz)
+        today = tz.localize(datetime.combine(now.date(), time))
+        if today <= now:
+            return today + timedelta(days=periodicity_days)
+        return today
+
     class Meta:
         ordering = ["-created_at"]
         verbose_name = "полезная привычка"
@@ -75,27 +92,34 @@ class Reminder(models.Model):
     useful_habit = models.OneToOneField(
         UsefulHabit,
         on_delete=models.CASCADE,
-        null=True,
-        blank=True,
         related_name="reminder",
     )
-    pleasant_habit = models.OneToOneField(
-        PleasantHabit,
-        on_delete=models.CASCADE,
-        null=True,
-        blank=True,
-        related_name="reminder",
-    )
+
     telegram_chat_id = models.CharField(max_length=64, blank=True)
     last_sent_at = models.DateTimeField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    remind_at = models.DateTimeField(verbose_name="когда напомнить")  # UTC, обязательно
+    remind_before_minutes = models.PositiveIntegerField(
+        default=0,
+        verbose_name="напомнить за N минут до времени привычки",
+    )
+
+    def next_remind_at(self) -> datetime:
+        """Момент отправки в UTC: следующая дата привычки минус сдвиг."""
+        local = UsefulHabit.next_occurrence(
+            self.useful_habit.time, self.useful_habit.periodicity
+        )
+        return (local - timedelta(minutes=self.remind_before_minutes)).astimezone(
+            timezone.utc
+        )
+
+    def save(self, *args, **kwargs):
+        if self.remind_at is None:
+            self.remind_at = self.next_remind_at()
+        super().save(*args, **kwargs)
 
     class Meta:
         ordering = ["-created_at"]
         verbose_name = "напоминание"
         verbose_name_plural = "напоминания"
-
-    def __str__(self):
-        habit = self.useful_habit or self.pleasant_habit
-        return f"Напоминание: {habit.action} → @{self.telegram_chat_id}"

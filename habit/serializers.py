@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from habit.models import PleasantHabit, UsefulHabit
+from habit.models import PleasantHabit, Reminder, UsefulHabit
 
 
 class PleasantHabitSerializer(serializers.ModelSerializer):
@@ -37,3 +37,25 @@ class UsefulHabitSerializer(serializers.ModelSerializer):
                 "У полезной привычки должно быть вознаграждение или связанная приятная привычка."
             )
         return data
+
+
+class ReminderSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Reminder
+        fields = [
+            "id",
+            "useful_habit",
+            "telegram_chat_id",
+            "is_active",
+            "remind_at",
+            "remind_before_minutes",
+            "last_sent_at",
+            "created_at",
+        ]
+        read_only_fields = ["id", "last_sent_at", "created_at", "remind_at"]
+
+        def validate_useful_habit(self, value):
+            request = self.context.get("request")
+            if request is not None and value.owner != request.user:
+                raise serializers.ValidationError("Привычка не принадлежит вам.")
+            return value

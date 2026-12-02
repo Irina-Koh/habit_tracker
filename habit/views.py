@@ -8,9 +8,11 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.viewsets import ModelViewSet
 
-from habit.models import PleasantHabit, UsefulHabit
+from habit.models import PleasantHabit, Reminder, UsefulHabit
 from habit.paginations import CustomPagination
-from habit.serializers import PleasantHabitSerializer, UsefulHabitSerializer
+from habit.serializers import (PleasantHabitSerializer, ReminderSerializer,
+                               UsefulHabitSerializer)
+from habit.servises import send_telegram_message
 from users.permissions import IsOwner
 
 
@@ -96,3 +98,14 @@ class PublicPleasantHabitViewSet(ListAPIView):
     serializer_class = PleasantHabitSerializer
     permission_classes = [permissions.AllowAny]
     pagination_class = CustomPagination
+
+
+class ReminderViewSet(viewsets.ModelViewSet):
+    serializer_class = ReminderSerializer
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get_queryset(self):
+        return Reminder.objects.filter(user=self.request.user)
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)

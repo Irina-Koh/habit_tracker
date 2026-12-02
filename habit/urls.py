@@ -6,14 +6,15 @@ from habit.views import (PleasantHabitCreateApiView,
                          PleasantHabitRetrieveApiView,
                          PleasantHabitUpdateApiView,
                          PublicPleasantHabitViewSet, PublicUsefulHabitViewSet,
-                         UsefulHabitCreateApiView, UsefulHabitDestroyApiView,
-                         UsefulHabitListApiView, UsefulHabitRetrieveApiView,
-                         UsefulHabitUpdateApiView)
+                         ReminderViewSet, UsefulHabitCreateApiView,
+                         UsefulHabitDestroyApiView, UsefulHabitListApiView,
+                         UsefulHabitRetrieveApiView, UsefulHabitUpdateApiView)
 
 app_name = "habit"
 
 router = SimpleRouter()
 
+router.register(r"reminders", ReminderViewSet, basename="reminder")
 urls = [
     path(
         "pleasant_habit/",
